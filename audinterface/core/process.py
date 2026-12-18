@@ -699,8 +699,10 @@ class Process:
 
         # Create index
         if self.win_dur is not None:
-            win_dur = utils.to_timedelta(self.win_dur, sampling_rate)
-            hop_dur = utils.to_timedelta(self.hop_dur, sampling_rate)
+            # Sample counts refer to the frames created after resampling.
+            frame_rate = self.sampling_rate if self.resample else sampling_rate
+            win_dur = utils.to_timedelta(self.win_dur, frame_rate)
+            hop_dur = utils.to_timedelta(self.hop_dur, frame_rate)
             starts = pd.timedelta_range(
                 start,
                 freq=hop_dur,

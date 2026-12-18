@@ -1832,3 +1832,23 @@ def test_sampling_rate_mismatch(
     )
     signal = np.array([1.0, 2.0, 3.0]).astype("float32")
     process.process_signal(signal, signal_sampling_rate)
+
+
+@pytest.mark.parametrize("source_rate", [8000, 48000])
+def test_sample_windows_after_resampling(source_rate):
+    process = audinterface.Process(
+        process_func=signal_duration,
+        sampling_rate=16000,
+        resample=True,
+        win_dur="160",
+        hop_dur="80",
+    )
+    signal = np.zeros(source_rate * 30 // 1000, dtype="float32")
+    result = process.process_signal(signal, source_rate)
+
+    starts = pd.to_timedelta([0, 5, 10, 15, 20], unit="ms")
+    assert list(result.index.get_level_values("start")) == list(starts)
+    assert list(result.index.get_level_values("end")) == list(
+        starts + pd.Timedelta("10ms")
+    )
+    assert list(result) == [0.01] * 5
