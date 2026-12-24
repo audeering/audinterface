@@ -585,12 +585,7 @@ class Segment:
                 files.extend([file] * len(index))
                 starts.extend(index.get_level_values("start") + start)
                 ends.extend(index.get_level_values("end") + start)
-                if len(index) > 0:  # avoid issues when stacking 0-length dataframes
-                    labels.extend([[table.iloc[n].values] * len(index)])
-            if len(labels) > 0:
-                labels = np.vstack(labels)
-            else:
-                labels = np.empty((0, table.shape[1]))  # avoid issue below
+                labels.extend([n] * len(index))
 
         index = audformat.segmented_index(files, starts, ends)
 
@@ -598,14 +593,8 @@ class Segment:
             dtype = table.dtype
             table = pd.Series(labels, index, name=table.name, dtype=dtype)
         else:
-            dtypes = [table[col].dtype for col in table.columns]
-            labels = {
-                col: pd.Series(
-                    labels[:, ncol], index=index, dtype=dtypes[ncol]
-                )  # supports also category
-                for ncol, col in enumerate(table.columns)
-            }
-            table = pd.DataFrame(labels, index)
+            # Index whole rows rather than coercing mixed columns to one dtype.
+            table = table.iloc[labels].set_axis(index)
 
         return table
 

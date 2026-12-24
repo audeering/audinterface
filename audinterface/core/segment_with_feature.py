@@ -679,8 +679,7 @@ class SegmentWithFeature:
             ends.extend([t[1] + start for t in index_data])
             for col, val in zip(self.feature_names, data):
                 features[col].extend(val)
-            labels.extend([[table.iloc[n].values] * len(series)])
-        labels = np.vstack(labels) if labels else np.empty((0, table.shape[1]))
+            labels.extend([n] * len(series))
         index = audformat.segmented_index(files, starts, ends)
         if len(index) == 0:
             # Pass no data to ensure consistent dtype for columns
@@ -694,14 +693,8 @@ class SegmentWithFeature:
                 columns=self.feature_names,
             )
 
-        dtypes = [table[col].dtype for col in table.columns]
-        labels = {
-            col: pd.Series(
-                labels[:, ncol], index=index, dtype=dtypes[ncol]
-            )  # supports also category
-            for ncol, col in enumerate(table.columns)
-        }
-        table = pd.DataFrame(labels, index, columns=table.columns)
+        # Index whole rows rather than coercing mixed columns to one dtype.
+        table = table.iloc[labels].set_axis(index)
 
         result = result.join(table)
         return result
