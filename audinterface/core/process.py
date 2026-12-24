@@ -257,6 +257,14 @@ class Process:
         if end is not None:
             end = utils.to_timedelta(end, self.sampling_rate)
 
+        if (
+            self.segment is not None
+            and pd.notna(start)
+            and pd.notna(end)
+            and end < start
+        ):
+            start, end = end, start
+
         signal, sampling_rate = utils.read_audio(
             file,
             start=start,
@@ -651,6 +659,15 @@ class Process:
         list[pd.Timedelta],
     ]:
         signal = np.atleast_2d(signal)
+
+        # Normalize reversed segment boundaries before filling missing bounds.
+        if (
+            self.segment is not None
+            and pd.notna(start)
+            and pd.notna(end)
+            and end < start
+        ):
+            start, end = end, start
 
         # Find start and end index
         if start is None or pd.isna(start):
