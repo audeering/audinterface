@@ -1832,3 +1832,47 @@ def test_sampling_rate_mismatch(
     )
     signal = np.array([1.0, 2.0, 3.0]).astype("float32")
     process.process_signal(signal, signal_sampling_rate)
+
+
+@pytest.mark.parametrize("reverse_interval", [False, True], ids=["ordered", "reversed"])
+@pytest.mark.parametrize("from_file", [False, True], ids=["signal", "file"])
+def test_process_with_reversed_segment_boundaries(
+    tmp_path, reverse_interval, from_file
+):
+    sampling_rate = 8000
+    signal = np.zeros((1, 2 * sampling_rate), dtype=np.float32)
+    signal[:, sampling_rate:] = 0.5
+    start, end = (1, 0) if reverse_interval else (0, 1)
+    segment = audinterface.Segment(
+        process_func=lambda x, sr: audinterface.utils.signal_index(start, end)
+    )
+    process = audinterface.Process(segment=segment)
+
+    if from_file:
+        file = str(tmp_path / "signal.wav")
+        audiofile.write(file, signal, sampling_rate)
+        result = process.process_file(file)
+        expected_index = audformat.segmented_index(file, 0, 1)
+    else:
+        result = process.process_signal(signal, sampling_rate)
+        expected_index = audinterface.utils.signal_index(0, 1)
+
+    pd.testing.assert_index_equal(result.index, expected_index)
+    np.testing.assert_array_equal(result.iloc[0], signal[:, :sampling_rate])
+
+
+@pytest.mark.parametrize("keep_nat", [False, True])
+def test_process_with_open_ended_segment_beyond_signal(keep_nat):
+    sampling_rate = 8000
+    signal = np.zeros((1, 2 * sampling_rate), dtype=np.float32)
+    segment = audinterface.Segment(
+        process_func=lambda x, sr: audinterface.utils.signal_index(starts=3)
+    )
+    process = audinterface.Process(segment=segment, keep_nat=keep_nat)
+
+    result = process.process_signal(signal, sampling_rate)
+    expected = audinterface.Process(keep_nat=keep_nat).process_signal(
+        signal, sampling_rate, start=3, end=pd.NaT
+    )
+
+    pd.testing.assert_series_equal(result, expected)
