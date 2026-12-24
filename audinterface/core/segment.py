@@ -727,7 +727,11 @@ class Segment:
             params = [
                 (
                     (signal, sampling_rate),
-                    {"start": start, "end": end},
+                    {
+                        "start": start,
+                        "end": end,
+                        "process_func_args": process_func_args,
+                    },
                 )
                 for start, end in index
             ]
