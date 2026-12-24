@@ -2,7 +2,6 @@ import collections
 from collections.abc import Callable
 from collections.abc import Sequence
 import inspect
-import itertools
 
 import numpy as np
 import pandas as pd
@@ -194,7 +193,7 @@ class ProcessWithContext:
             return pd.Series([], index=index, dtype=object)
 
         files = index.levels[0]
-        ys = []
+        ys = [None] * len(index)
 
         with audeer.progress_bar(
             files,
@@ -208,6 +207,8 @@ class ProcessWithContext:
                     pbar.set_description(desc, refresh=True)
 
                 mask = index.isin([file], 0)
+                if not mask.any():
+                    continue
                 select = index[mask].droplevel(0)
 
                 signal, sampling_rate = utils.read_audio(file, root=root)
@@ -221,12 +222,10 @@ class ProcessWithContext:
                     process_func_args=process_func_args,
                 )
 
-                ys.append(y)
+                for position, value in zip(np.flatnonzero(mask), y):
+                    ys[position] = value
 
-        y = list(itertools.chain.from_iterable([x for x in ys]))
-        y = pd.Series(y, index)
-
-        return y
+        return pd.Series(ys, index)
 
     def _process_signal_from_index(
         self,
