@@ -339,3 +339,37 @@ def test_process_with_context(
     )
     output = parse_output(y)
     np.testing.assert_equal(output, expected_output)
+
+
+@pytest.mark.parametrize("with_file", [False, True], ids=["signal", "file"])
+def test_segment_process_signal_from_index(with_file):
+    def activity(signal, sampling_rate, *, threshold):
+        active = np.flatnonzero(np.max(np.abs(signal), axis=0) > threshold)
+        if not active.size:
+            return audinterface.utils.signal_index()
+        return audinterface.utils.signal_index(
+            active[0] / sampling_rate,
+            (active[-1] + 1) / sampling_rate,
+        )
+
+    signal = np.zeros((1, 16), dtype=np.float32)
+    signal[0, 2:4] = 0.25
+    signal[0, 9:12] = 0.75
+    sampling_rate = 8
+
+    if with_file:
+        index = audformat.segmented_index(["audio.wav"] * 2, [0, 1], [1, 2])
+        expected = audformat.segmented_index(["audio.wav"], [1.125], [1.5])
+    else:
+        index = audinterface.utils.signal_index([0, 1], [1, 2])
+        expected = audinterface.utils.signal_index([1.125], [1.5])
+
+    segmenter = audinterface.Segment(process_func=activity)
+    output = segmenter.process_signal_from_index(
+        signal,
+        sampling_rate,
+        index,
+        process_func_args={"threshold": 0.5},
+    )
+
+    pd.testing.assert_index_equal(output, expected)
