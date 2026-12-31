@@ -494,6 +494,39 @@ def test_index_and_table(tmpdir, num_workers):
         (
             SIGNAL,
             SAMPLING_RATE,
+            lambda x, sr: audinterface.utils.signal_index("1s"),
+            audinterface.utils.signal_index(0, "1s"),
+        ),
+        (
+            SIGNAL,
+            SAMPLING_RATE,
+            lambda x, sr: audinterface.utils.signal_index(
+                ["3s", "1s"],
+                [None, "4s"],
+            ),
+            audinterface.utils.signal_index(0, "1s"),
+        ),
+        (
+            SIGNAL,
+            SAMPLING_RATE,
+            lambda x, sr: audinterface.utils.signal_index(
+                ["4s", None],
+                [None, "1s"],
+            ),
+            audinterface.utils.signal_index("1s", "4s"),
+        ),
+        (
+            SIGNAL,
+            SAMPLING_RATE,
+            lambda x, sr: audinterface.utils.signal_index(
+                [0, 0],
+                [None, SIGNAL_DUR],
+            ),
+            audinterface.utils.signal_index([], []),
+        ),
+        (
+            SIGNAL,
+            SAMPLING_RATE,
             lambda x, sr: audinterface.utils.signal_index(0, "1s"),
             audinterface.utils.signal_index("1s", SIGNAL_DUR),
         ),
