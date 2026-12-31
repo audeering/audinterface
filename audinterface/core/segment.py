@@ -65,6 +65,15 @@ def inverted_process_func(
     """
     index = __process_func(signal, sampling_rate, **kwargs)
     duration = pd.to_timedelta(signal.shape[-1] / sampling_rate, unit="s")
+    # Resolve open boundaries before sorting and merging. Comparisons with
+    # NaT would otherwise hide overlaps or create gaps starting at NaT.
+    starts = index.get_level_values("start")
+    ends = index.get_level_values("end")
+    if starts.hasnans or ends.hasnans:
+        index = pd.MultiIndex.from_arrays(
+            [starts.fillna(pd.Timedelta(0)), ends.fillna(duration)],
+            names=["start", "end"],
+        )
     index = index.sortlevel("start")[0]
     index = merge_index(index)
     index = invert_index(index, duration)
